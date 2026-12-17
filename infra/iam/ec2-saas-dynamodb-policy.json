@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowOnlyRequiredDynamoDBOpsOnAuditTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:Query"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:__AWS_REGION__:__AWS_ACCOUNT_ID__:table/medistock_eventos_auditoria"
+      ]
+    }
+  ]
+}

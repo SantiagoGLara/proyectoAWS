@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HorarioCheck PaaS — v1.0.0</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
+    .card { max-width: 680px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.5rem; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .badge { background: #0284c7; color: #fff; padding: 0.3rem 0.7rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; }
+    label { display: block; margin-top: 0.8rem; font-size: 0.85rem; color: #94a3b8; }
+    input, select { width: 100%; padding: 0.5rem; margin-top: 0.2rem; border-radius: 6px; border: 1px solid #334155; background: #0b1220; color: #fff; box-sizing: border-box; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+    button { margin-top: 1rem; width: 100%; padding: 0.65rem; border: none; border-radius: 6px; background: #0ea5e9; color: #fff; font-weight: 700; cursor: pointer; }
+    pre { background: #0b1220; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1 style="margin:0;font-size:1.3rem;">HorarioCheck PaaS</h1>
+      <span class="badge">Versión v1.0.0</span>
+    </div>
+    <p style="color:#94a3b8;font-size:0.9rem;">
+      Validador básico de horarios (AWS Elastic Beanstalk). Verifica formato HH:MM, rango coherente y tope de 12 h por bloque.
+    </p>
+    <form id="f">
+      <div class="row">
+        <div>
+          <label>Día</label>
+          <select id="dia">
+            <option>Lunes</option><option>Martes</option><option>Miércoles</option>
+            <option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option>
+          </select>
+        </div>
+        <div>
+          <label>Hora inicio</label>
+          <input id="inicio" type="time" value="09:00" required />
+        </div>
+        <div>
+          <label>Hora fin</label>
+          <input id="fin" type="time" value="17:00" required />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Tipo</label>
+          <select id="tipo">
+            <option value="laboral">Laboral</option>
+            <option value="academico">Académico</option>
+          </select>
+        </div>
+        <div>
+          <label>Fecha (opcional)</label>
+          <input id="fecha" type="date" />
+        </div>
+      </div>
+      <button type="submit">Validar horario (v1)</button>
+    </form>
+    <h3>Resultado</h3>
+    <pre id="out">Envía un horario para validar.</pre>
+  </div>
+  <script>
+    document.getElementById("f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        bloques: [{
+          dia: document.getElementById("dia").value,
+          hora_inicio: document.getElementById("inicio").value,
+          hora_fin: document.getElementById("fin").value,
+          tipo: document.getElementById("tipo").value,
+          fecha: document.getElementById("fecha").value || null
+        }]
+      };
+      const r = await fetch("/api/validar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      document.getElementById("out").textContent = JSON.stringify(await r.json(), null, 2);
+    });
+  </script>
+</body>
+</html>

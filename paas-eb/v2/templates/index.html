@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HorarioCheck PaaS — v2.0.0</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
+    .card { max-width: 820px; margin: 0 auto; background: #1e293b; border: 2px solid #8b5cf6; border-radius: 10px; padding: 1.5rem; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .badge { background: #7c3aed; color: #fff; padding: 0.3rem 0.75rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; }
+    .notice { background: rgba(124, 58, 237, 0.18); border: 1px solid #8b5cf6; padding: 0.75rem; border-radius: 8px; font-size: 0.88rem; margin-bottom: 1rem; }
+    label { display: block; margin-top: 0.8rem; font-size: 0.85rem; color: #94a3b8; }
+    input, select { width: 100%; padding: 0.5rem; margin-top: 0.2rem; border-radius: 6px; border: 1px solid #334155; background: #0b1220; color: #fff; box-sizing: border-box; }
+    .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+    .block-card { border: 1px solid #475569; border-radius: 8px; padding: 0.85rem; margin: 0.75rem 0; }
+    .block-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .block-header h2 { margin: 0; font-size: 1rem; }
+    button { margin-top: 1rem; padding: 0.65rem; border: none; border-radius: 6px; background: #8b5cf6; color: #fff; font-weight: 700; cursor: pointer; }
+    .add-button { width: 100%; background: #475569; }
+    .remove-button { margin: 0; padding: 0.4rem 0.65rem; background: #991b1b; }
+    .submit-button { width: 100%; }
+    pre { background: #0b1220; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
+    @media (max-width: 640px) { body { padding: 1rem; } .row { grid-template-columns: 1fr; gap: 0.25rem; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1 style="margin:0;font-size:1.3rem;">HorarioCheck PaaS</h1>
+      <span class="badge">Versión v2.0.0 — Reglas Avanzadas</span>
+    </div>
+    <div class="notice">
+      <strong>Novedades v2:</strong> añade varios bloques para validar traslapes; también rechaza fechas festivas y jornadas continuas &gt; 6 h.
+    </div>
+    <form id="f">
+      <div id="blocks"></div>
+      <button id="add-block" class="add-button" type="button">+ Añadir bloque</button>
+      <button class="submit-button" type="submit">Validar horario (v2)</button>
+    </form>
+    <h3>Resultado</h3>
+    <pre id="out">Envía un horario para validar.</pre>
+  </div>
+  <script>
+    const blocksContainer = document.getElementById("blocks");
+    const addBlockButton = document.getElementById("add-block");
+    const maxBlocks = 14;
+    const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+    function refreshBlockControls() {
+      const blocks = [...blocksContainer.querySelectorAll(".block-card")];
+      blocks.forEach((block, index) => {
+        block.querySelector("h2").textContent = `Bloque ${index + 1}`;
+        const removeButton = block.querySelector(".remove-button");
+        removeButton.disabled = blocks.length === 1;
+        removeButton.setAttribute("aria-label", `Quitar bloque ${index + 1}`);
+      });
+      addBlockButton.disabled = blocks.length >= maxBlocks;
+      addBlockButton.textContent = blocks.length >= maxBlocks
+        ? `Máximo de ${maxBlocks} bloques`
+        : "+ Añadir bloque";
+    }
+
+    function addBlock(start = "09:00", end = "12:00") {
+      if (blocksContainer.children.length >= maxBlocks) return;
+      const block = document.createElement("section");
+      block.className = "block-card";
+      block.innerHTML = `
+        <div class="block-header">
+          <h2></h2>
+          <button class="remove-button" type="button">Quitar</button>
+        </div>
+        <div class="row">
+          <div>
+            <label>Día</label>
+            <select class="block-day">${days.map((day) => `<option>${day}</option>`).join("")}</select>
+          </div>
+          <div>
+            <label>Hora inicio</label>
+            <input class="block-start" type="time" value="${start}" required />
+          </div>
+          <div>
+            <label>Hora fin</label>
+            <input class="block-end" type="time" value="${end}" required />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Tipo</label>
+            <select class="block-type">
+              <option value="laboral">Laboral</option>
+              <option value="academico">Académico</option>
+            </select>
+          </div>
+          <div>
+            <label>Fecha (opcional)</label>
+            <input class="block-date" type="date" />
+          </div>
+        </div>
+      `;
+      blocksContainer.appendChild(block);
+      refreshBlockControls();
+    }
+
+    addBlock();
+    addBlockButton.addEventListener("click", () => addBlock("12:00", "15:00"));
+    blocksContainer.addEventListener("click", (e) => {
+      if (!e.target.classList.contains("remove-button")) return;
+      e.target.closest(".block-card").remove();
+      refreshBlockControls();
+    });
+
+    document.getElementById("f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        bloques: [...blocksContainer.querySelectorAll(".block-card")].map((block) => ({
+          dia: block.querySelector(".block-day").value,
+          hora_inicio: block.querySelector(".block-start").value,
+          hora_fin: block.querySelector(".block-end").value,
+          tipo: block.querySelector(".block-type").value,
+          fecha: block.querySelector(".block-date").value || null
+        }))
+      };
+      const output = document.getElementById("out");
+      try {
+        const response = await fetch("/api/validar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        output.textContent = JSON.stringify(result, null, 2);
+      } catch (error) {
+        output.textContent = `No se pudo validar el horario: ${error.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

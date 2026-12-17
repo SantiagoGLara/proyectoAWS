@@ -1,0 +1,29 @@
+[Unit]
+Description=MediStock SaaS FastAPI Backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=medistock
+Group=medistock
+WorkingDirectory=/opt/medistock/backend
+EnvironmentFile=/etc/medistock/medistock.env
+ExecStart=/opt/medistock/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2
+Restart=always
+RestartSec=5
+
+# Endurecimiento del servicio (principio de mínimo privilegio en Linux)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/medistock
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+StandardOutput=append:/var/log/medistock/app.log
+StandardError=append:/var/log/medistock/error.log
+
+[Install]
+WantedBy=multi-user.target

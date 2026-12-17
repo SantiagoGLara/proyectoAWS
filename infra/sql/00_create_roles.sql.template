@@ -1,0 +1,15 @@
+-- =============================================================================
+-- 00_create_roles.sql.template
+-- Plantilla SIN secretos para crear las cuentas separadas en PostgreSQL / RDS:
+--   1. medistock_migrator : propietario de medistock_db (ejecuta DDL).
+--   2. medistock_app      : usuario de ejecución de la API (solo DML).
+--   3. medistock_dac_tester : usuario de prueba para DAC (GRANT/REVOKE SELECT).
+--
+-- Uso: reemplazar __PASSWORD__ usando envsubst o psql -v antes de ejecutar.
+-- =============================================================================
+
+CREATE ROLE medistock_migrator WITH LOGIN PASSWORD '__MIGRATOR_PASSWORD__';
+CREATE ROLE medistock_app WITH LOGIN PASSWORD '__APP_PASSWORD__';
+CREATE ROLE medistock_dac_tester WITH LOGIN PASSWORD '__DAC_TESTER_PASSWORD__';
+
+CREATE DATABASE medistock_db OWNER medistock_migrator;

@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+
+ARG VERSION_DIR=v1
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN groupadd -r ebapp && useradd -r -g ebapp -d /app -s /sbin/nologin ebapp
+
+WORKDIR /app
+COPY ${VERSION_DIR}/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY ${VERSION_DIR}/ .
+RUN chown -R ebapp:ebapp /app
+
+USER ebapp
+EXPOSE 8000
+
+CMD ["gunicorn", "-k", "uvicorn.workers.UvicornWorker", "-w", "1", "-b", "0.0.0.0:8000", "application:app"]

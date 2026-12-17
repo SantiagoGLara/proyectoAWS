@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediStock SaaS — Control de Insumos Médicos</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="config.js" onerror="window.MEDISTOCK_CONFIG={API_BASE_URL:''}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">+</span>
+      <div>
+        <h1>MediStock SaaS</h1>
+        <small>Inventario clínico multi-organización</small>
+      </div>
+    </div>
+    <div id="session-bar" class="session-bar hidden">
+      <span id="org-badge" class="badge badge-org"></span>
+      <span id="role-badge" class="badge badge-role"></span>
+      <span id="user-name" class="user-name"></span>
+      <button id="logout-btn" class="btn btn-secondary btn-sm">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alert-box" class="alert hidden" role="alert"></div>
+
+    <!-- Vista de inicio de sesión -->
+    <section id="login-view" class="card login-card">
+      <h2>Iniciar sesión</h2>
+      <p class="muted">
+        Una sola URL para todas las clínicas. El servidor determina su organización y rol a partir de su identidad autenticada.
+      </p>
+      <form id="login-form">
+        <label for="login-email">Correo electrónico</label>
+        <input id="login-email" type="email" required placeholder="usuario@norte.medistock.local" autocomplete="username" />
+
+        <label for="login-password">Contraseña</label>
+        <input id="login-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+
+        <button type="submit" class="btn btn-primary full-width">Entrar al sistema</button>
+      </form>
+      <div class="demo-hints">
+        <strong>Cuentas de demostración (Organizaciones: Clínica Norte y Clínica Sur):</strong>
+        <ul>
+          <li><code>admin@norte.medistock.local</code> / <code>captura@norte.medistock.local</code> / <code>lector@norte.medistock.local</code></li>
+          <li><code>admin@sur.medistock.local</code> / <code>captura@sur.medistock.local</code> / <code>lector@sur.medistock.local</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Panel principal -->
+    <section id="dashboard-view" class="hidden">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="tab-insumos">Insumos (PostgreSQL)</button>
+        <button class="tab-btn" data-tab="tab-historial">Historial de eventos (DynamoDB)</button>
+        <button id="tab-usuarios-btn" class="tab-btn hidden" data-tab="tab-usuarios">Miembros y Roles</button>
+      </nav>
+
+      <!-- Tab Insumos -->
+      <div id="tab-insumos" class="tab-panel">
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>Inventario de la organización</h3>
+              <button id="refresh-insumos-btn" class="btn btn-secondary btn-sm">Actualizar</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Código</th>
+                    <th>Insumo</th>
+                    <th>Stock</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="insumos-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div id="capturista-create-card" class="card hidden">
+              <h3>Registrar nuevo insumo</h3>
+              <form id="create-insumo-form">
+                <div class="form-row">
+                  <div>
+                    <label for="ins-codigo">Código</label>
+                    <input id="ins-codigo" type="text" required placeholder="JER-10ML" />
+                  </div>
+                  <div>
+                    <label for="ins-categoria">Categoría</label>
+                    <input id="ins-categoria" type="text" required placeholder="Curación" />
+                  </div>
+                </div>
+                <label for="ins-nombre">Nombre del insumo</label>
+                <input id="ins-nombre" type="text" required placeholder="Jeringa estéril 10 ml" />
+                <div class="form-row">
+                  <div>
+                    <label for="ins-unidad">Unidad</label>
+                    <input id="ins-unidad" type="text" required placeholder="piezas" />
+                  </div>
+                  <div>
+                    <label for="ins-stock">Stock inicial</label>
+                    <input id="ins-stock" type="number" min="0" required value="50" />
+                  </div>
+                  <div>
+                    <label for="ins-minimo">Stock mínimo</label>
+                    <input id="ins-minimo" type="number" min="0" required value="10" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar insumo</button>
+              </form>
+            </div>
+
+            <div id="capturista-mov-card" class="card hidden">
+              <h3>Registrar movimiento de inventario</h3>
+              <form id="create-mov-form">
+                <div class="form-row">
+                  <div>
+                    <label for="mov-insumo-id">ID Insumo</label>
+                    <input id="mov-insumo-id" type="number" min="1" required />
+                  </div>
+                  <div>
+                    <label for="mov-tipo">Tipo</label>
+                    <select id="mov-tipo">
+                      <option value="ENTRADA">ENTRADA</option>
+                      <option value="SALIDA">SALIDA</option>
+                      <option value="AJUSTE">AJUSTE</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="mov-cantidad">Cantidad</label>
+                    <input id="mov-cantidad" type="number" min="1" required value="5" />
+                  </div>
+                </div>
+                <label for="mov-motivo">Motivo</label>
+                <input id="mov-motivo" type="text" required placeholder="Entrega a área de urgencias" />
+                <button type="submit" class="btn btn-primary">Aplicar movimiento</button>
+              </form>
+            </div>
+
+            <div id="readonly-notice" class="card hidden">
+              <h3>Permisos del rol</h3>
+              <p class="muted" id="readonly-notice-text"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Historial DynamoDB -->
+      <div id="tab-historial" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <h3>Historial de auditoría por organización (DynamoDB)</h3>
+            <div class="inline-controls">
+              <input id="filter-insumo-id" type="number" min="1" placeholder="Filtrar por ID insumo" />
+              <button id="refresh-historial-btn" class="btn btn-secondary btn-sm">Consultar</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha (UTC)</th>
+                  <th>Insumo</th>
+                  <th>Evento</th>
+                  <th>Actor</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="historial-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Usuarios (solo admin_org) -->
+      <div id="tab-usuarios" class="tab-panel hidden">
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>Miembros de la organización</h3>
+              <button id="refresh-usuarios-btn" class="btn btn-secondary btn-sm">Actualizar</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="usuarios-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Crear miembro en la organización</h3>
+            <form id="create-usuario-form">
+              <label for="usr-nombre">Nombre completo</label>
+              <input id="usr-nombre" type="text" required placeholder="Dra. Elena Vargas" />
+              <label for="usr-email">Correo electrónico</label>
+              <input id="usr-email" type="email" required placeholder="elena@norte.medistock.local" />
+              <label for="usr-password">Contraseña (mín. 8 caracteres)</label>
+              <input id="usr-password" type="password" minlength="8" required />
+              <label for="usr-rol">Rol</label>
+              <select id="usr-rol">
+                <option value="lector">Lector</option>
+                <option value="capturista">Capturista</option>
+                <option value="admin_org">Administrador de organización</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Agregar miembro</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
